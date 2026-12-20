@@ -258,7 +258,142 @@
         <template x-for="error in errors"><p x-text="error"></p></template>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-[1fr_320px]">
+    <!-- Step by step: the same fields, one planning step at a time -->
+    <div x-show="method === 'steps'" x-cloak>
+        <ol class="panel mb-6 flex flex-wrap items-center gap-2 py-4">
+            <template x-for="(s, index) in steps" :key="s">
+                <li class="flex items-center gap-2">
+                    <button type="button" class="flex items-center gap-2 rounded-md px-2 py-1 font-semibold" :class="index === step ? 'text-primary' : (index < step ? 'text-dark' : 'text-gray-400')" @click="step = index">
+                        <span class="grid size-7 place-items-center rounded-full text-sm" :class="index < step ? 'bg-success text-white' : (index === step ? 'bg-primary text-white' : 'bg-gray-200 text-dark')">
+                            <i x-show="index < step" class="ti ti-check"></i><span x-show="index >= step" x-text="index + 1"></span>
+                        </span>
+                        <span x-text="s"></span>
+                    </button>
+                    <i x-show="index < steps.length - 1" class="ti ti-chevron-right text-gray-300"></i>
+                </li>
+            </template>
+        </ol>
+
+        <div class="grid gap-6 lg:grid-cols-[1fr_320px]">
+            <section class="panel">
+                <h2 class="mb-1 text-lg font-bold" x-text="(step + 1) + '. ' + steps[step]"></h2>
+
+                <div x-show="step === 0">
+                    <p class="mb-4 text-gray-500">What, when and where. This decides which rules and checks apply.</p>
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div class="md:col-span-2"><label class="label required">Name</label><input type="text" class="form-input" placeholder="For example: Roof inspection Delft" x-model="form.name"></div>
+                        <div><label class="label required">Start</label><input type="datetime-local" class="form-input" x-model="form.start" @change="suggestEnd()"></div>
+                        <div><label class="label required">End</label><input type="datetime-local" class="form-input" x-model="form.end"></div>
+                        <div>
+                            <label class="label">Flight type</label>
+                            <div class="flex gap-2">
+                                <template x-for="type in ['VLOS', 'EVLOS', 'BVLOS']">
+                                    <button type="button" class="flex-1 rounded-md border px-3 py-2 font-semibold" :class="form.type === type ? 'border-primary bg-primary-light text-primary' : 'border-white-light text-dark'" @click="form.type = type" x-text="type"></button>
+                                </template>
+                            </div>
+                        </div>
+                        <div><label class="label">Objective</label><select class="form-input"><option>Inspection</option><option>Survey</option><option>Training</option></select></div>
+                        <div class="md:col-span-2">
+                            <label class="label required">Location</label>
+                            <button type="button" class="grid h-44 w-full place-items-center rounded-md border border-white-light bg-[linear-gradient(135deg,#e8f3f8,#f4f9fb)] text-gray-500" @click="form.address = 'Markt 87, Delft'">
+                                <span x-show="! form.address"><i class="ti ti-map-pin text-xl text-primary"></i> Click to place the take-off point, or draw the flight area</span>
+                                <span x-show="form.address" class="font-semibold text-dark"><i class="ti ti-map-pin-filled text-xl text-primary"></i> <span x-text="form.address"></span> · 2 NOTAMs nearby</span>
+                            </button>
+                        </div>
+                        <div><label class="label">Max height (m AGL)</label><input type="number" class="form-input" x-model="form.height"></div>
+                        <div><label class="label">Landowner permission</label><select class="form-input"><option>Not needed</option><option>Yes</option><option>Asked, waiting</option></select></div>
+                    </div>
+                </div>
+
+                <div x-show="step === 1">
+                    <p class="mb-4 text-gray-500">Who flies and with what.</p>
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <div>
+                            <label class="label required">Drone</label>
+                            <select class="form-input" x-model="form.drone" @change="suggestChecklists()">
+                                <option value="">Choose a drone</option><option>Mavic 3 Enterprise</option><option>Matrice 4 Series</option><option>M300RTK</option>
+                            </select>
+                            <p x-show="form.drone === 'M300RTK'" class="mt-1.5 text-xs font-semibold text-warning"><i class="ti ti-alert-triangle"></i> This drone has no valid insurance.</p>
+                        </div>
+                        <div><label class="label required">Pilot in command</label><select class="form-input" x-model="form.pilot"><option value="">Choose the pilot</option><option>Loc Nguyen</option><option>Sanne de Jong</option></select></div>
+                        <div><label class="label">Observers</label><select multiple class="form-input h-20"><option>Loc Nguyen</option><option>Sanne de Jong</option></select></div>
+                        <div><label class="label">Payload and batteries</label><select multiple class="form-input h-20"><option>Zenmuse H20T</option><option>Battery set A (4)</option><option>Landing pad</option></select></div>
+                        <div><label class="label">Transit before (hours)</label><input type="number" class="form-input" value="1"></div>
+                        <div><label class="label">Transit after (hours)</label><input type="number" class="form-input" value="1"></div>
+                    </div>
+                </div>
+
+                <div x-show="step === 2">
+                    <p class="mb-4 text-gray-500">Tick the risks at this location and how you reduce them. Suggested from the location.</p>
+                    <div class="space-y-2">
+                        <template x-for="risk in risks">
+                            <div class="rounded-md border p-3" :class="risk.on ? 'border-primary/40 bg-primary-light/40' : 'border-white-light'">
+                                <label class="flex items-center gap-2 font-semibold"><input type="checkbox" class="accent-primary" x-model="risk.on"> <span x-text="risk.name"></span>
+                                    <span x-show="risk.suggested" class="badge ms-auto bg-warning-light text-warning">Near this location</span></label>
+                                <input x-show="risk.on" type="text" class="form-input mt-2" :placeholder="'Mitigation, for example: ' + risk.mitigation">
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <div x-show="step === 3">
+                    <p class="mb-4 text-gray-500">What the crew does when something goes wrong.</p>
+                    <div class="grid gap-3 md:grid-cols-2">
+                        <template x-for="erp in ['DroneDeck default', 'Harbour ERP (Port of Rotterdam)']">
+                            <label class="flex cursor-pointer items-start gap-3 rounded-md border p-4" :class="form.erp === erp ? 'border-primary bg-primary-light/40' : 'border-white-light'">
+                                <input type="radio" class="mt-1 accent-primary" :value="erp" x-model="form.erp">
+                                <span><span class="font-bold" x-text="erp"></span><br><span class="text-gray-500">Fly-away, loss of link, injury, fire</span></span>
+                            </label>
+                        </template>
+                    </div>
+                    <p class="mt-4 text-gray-500"><i class="ti ti-phone"></i> Emergency number on site: 112 · Nearest hospital: Reinier de Graaf, 3,1 km</p>
+                </div>
+
+                <div x-show="step === 4">
+                    <p class="mb-4 text-gray-500" x-text="form.drone ? 'Picked for the ' + form.drone + '. Change if needed.' : 'Choose a drone in step 2; we pick the matching checklists.'"></p>
+                    <div class="grid gap-6 md:grid-cols-2">
+                        <template x-for="group in [['Before the flight', 'pre'], ['After the flight', 'post']]">
+                            <div>
+                                <p class="label" x-text="group[0]"></p>
+                                <template x-for="list in checklists[group[1]]">
+                                    <label class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-gray-50" :class="form.checklists.includes(list) && 'bg-primary-light/60'">
+                                        <input type="checkbox" class="accent-primary" :value="list" x-model="form.checklists"> <span x-text="list"></span>
+                                    </label>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex items-center justify-between border-t border-white-light pt-4">
+                    <button type="button" class="btn btn-outline" x-show="step > 0" @click="step--"><i class="ti ti-arrow-left"></i> Back</button>
+                    <span x-show="step === 0"></span>
+                    <div class="flex gap-2">
+                        <button type="button" class="btn btn-outline" @click="toast('Saved as draft.')">Save and stop</button>
+                        <button type="button" class="btn" x-show="step < steps.length - 1" @click="step++">Next: <span x-text="steps[step + 1]"></span> <i class="ti ti-arrow-right"></i></button>
+                        <button type="button" class="btn" x-show="step === steps.length - 1" @click="submit()"><i class="ti ti-check"></i> Create flight plan</button>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="lg:sticky lg:top-32 lg:self-start">
+                <div class="panel">
+                    <h2 class="mb-4 text-lg font-bold">Summary</h2>
+                    <dl class="space-y-3">
+                        <template x-for="row in summary()">
+                            <div class="flex items-center justify-between gap-3">
+                                <dt class="text-gray-500" x-text="row.label"></dt>
+                                <dd class="truncate text-right font-semibold" :class="row.value ? 'text-black' : 'text-gray-300'" x-text="row.value || 'not filled in'"></dd>
+                            </div>
+                        </template>
+                    </dl>
+                    <p class="mt-4 text-xs text-gray-500">You can switch to One page at any time; nothing is lost.</p>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-[1fr_320px]" x-show="method !== 'steps'">
         <div class="space-y-6">
             <section class="panel">
                 <h2 class="mb-4 flex items-center gap-2 text-lg font-bold"><span class="step">1</span> What and when</h2>
@@ -428,7 +563,7 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline" @click="part = 'timer'"><i class="ti ti-clock-play"></i> Flight timer</button>
+<button type="button" class="btn btn-outline" @click="part = 'timer'"><i class="ti ti-clock-play"></i> Flight timer</button>
             <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                 <button type="button" class="btn btn-outline" @click="open = ! open"><i class="ti ti-copy"></i> Copy &amp; export <i class="ti ti-chevron-down"></i></button>
                 <ul x-show="open" x-cloak x-transition class="dropdown w-56">
@@ -487,20 +622,44 @@
                         <div class="panel"><p class="text-gray-500"><i class="ti ti-alert-octagon"></i> NOTAMs within 5 NM</p><p class="mt-1 text-2xl font-bold text-warning">2 active</p><a class="font-semibold text-primary" @click="part = 'quickscan'">View on the map</a></div>
                         <div class="panel"><p class="text-gray-500"><i class="ti ti-users-group"></i> Population density</p><p class="mt-1 text-2xl font-bold">1.240 /km²</p><p class="text-gray-500">Adjacent area 3.105 /km²</p></div>
                     </div>
-                    <div class="panel">
-                        <div class="grid gap-6 md:grid-cols-[1fr_1fr]">
-                            <div class="grid h-56 place-items-center rounded bg-[linear-gradient(135deg,#e8f3f8,#f4f9fb)] text-gray-400"><span><i class="ti ti-map text-3xl"></i><br>Flight geography, contingency volume and ground risk buffer</span></div>
-                            <dl class="grid grid-cols-2 content-start gap-x-4 gap-y-3">
+                    <div class="grid gap-6 md:grid-cols-2">
+                        <div class="panel">
+                            <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-bold"><i class="ti ti-calendar text-primary"></i> When and where</h2><a class="font-semibold text-primary" @click="part = 'quickscan'"><i class="ti ti-pencil"></i> Edit</a></div>
+                            <div class="mb-3 grid h-36 place-items-center rounded bg-[linear-gradient(135deg,#e8f3f8,#f4f9fb)] text-gray-400"><i class="ti ti-map text-3xl"></i></div>
+                            <p class="font-semibold" x-text="plan.date + ', ' + plan.time"></p>
+                            <p class="text-gray-500"><span x-text="plan.address"></span> · max 80 m AGL</p>
+                        </div>
+                        <div class="panel">
+                            <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-bold"><i class="ti ti-users text-primary"></i> Drone and crew</h2><a class="font-semibold text-primary" @click="part = 'crew'"><i class="ti ti-pencil"></i> Edit</a></div>
+                            <dl class="grid grid-cols-2 gap-y-2">
                                 <dt class="text-gray-500">Drone</dt><dd class="font-semibold" x-text="plan.drone"></dd>
                                 <dt class="text-gray-500">Pilot in command</dt><dd class="font-semibold" x-text="plan.pilot"></dd>
                                 <dt class="text-gray-500">Observer</dt><dd class="font-semibold">Sanne de Jong</dd>
-                                <dt class="text-gray-500">Max height</dt><dd class="font-semibold">80 m AGL</dd>
-                                <dt class="text-gray-500">Flight speed</dt><dd class="font-semibold">10 m/s</dd>
-                                <dt class="text-gray-500">Scenario</dt><dd class="font-semibold">Open A2</dd>
-                                <dt class="text-gray-500">Landowner permission</dt><dd class="font-semibold">Yes, Gemeente Delft</dd>
-                                <dt class="text-gray-500">Project</dt><dd class="font-semibold">Inspections 2026</dd>
+                                <dt class="text-gray-500">Payload</dt><dd class="font-semibold">Zenmuse H20T</dd>
                             </dl>
+                            <p x-show="plan.drone === 'M300RTK'" class="mt-3 rounded bg-warning-light px-3 py-2 text-xs font-semibold text-warning"><i class="ti ti-alert-triangle"></i> This drone has no valid insurance.</p>
                         </div>
+                    </div>
+                    <div class="panel">
+                        <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-bold"><i class="ti ti-alert-triangle text-primary"></i> Procedures and risks</h2><a class="font-semibold text-primary" @click="part = 'risks'"><i class="ti ti-pencil"></i> Edit</a></div>
+                        <div class="grid gap-4 md:grid-cols-2">
+                            <div class="rounded-md border border-white-light p-4"><p class="text-gray-500">Emergency response plan</p><p class="font-semibold">DroneDeck default</p></div>
+                            <div class="rounded-md border border-dashed border-warning/50 bg-warning-light/50 p-4"><p class="text-gray-500">Risks</p><p class="font-semibold text-warning">No risks yet <a class="ms-2 text-primary">+ Add</a></p></div>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-bold"><i class="ti ti-checklist text-primary"></i> Checklists</h2><a class="font-semibold text-primary" @click="part = 'checklists'"><i class="ti ti-pencil"></i> Edit</a></div>
+                        <template x-for="list in [['Pre-Flight ' + plan.drone, 12, 12], ['Post-Flight ' + plan.drone, 0, 8]]">
+                            <div class="flex items-center gap-3 border-b border-white-light py-2 last:border-0">
+                                <i class="ti text-xl" :class="list[1] === list[2] ? 'ti-circle-check-filled text-success' : 'ti-circle-dashed text-gray-400'"></i>
+                                <span class="flex-1 font-semibold" x-text="list[0]"></span>
+                                <span class="text-gray-500" x-text="list[1] + '/' + list[2]"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="panel">
+                        <h2 class="mb-3 text-lg font-bold"><i class="ti ti-message-2 text-primary"></i> After the flight</h2>
+                        <p class="text-gray-500">Flight logs and debriefings appear here after you complete the flight.</p>
                     </div>
                     <div class="panel">
                         <h2 class="mb-3 text-lg font-bold">Tasks</h2>
@@ -859,7 +1018,7 @@
                 this.plan = this.plans.find(p => p.id == this.path.split('/')[2]) || this.plans[0];
                 const uninsured = this.plan.drone === 'M300RTK';
                 this.parts = [
-                    { key: 'overview', label: 'Overview', icon: 'layout-dashboard', group: 'Prepare' },
+                    { key: 'overview', label: 'One page', icon: 'file', group: 'Prepare' },
                     { key: 'quickscan', label: 'Quickscan', icon: 'radar', group: 'Prepare', state: 'done', required: true },
                     { key: 'crew', label: 'Crew & equipment', icon: 'users', group: 'Prepare', state: uninsured ? 'warning' : 'done', required: true, note: 'The drone has no valid insurance.' },
                     { key: 'risks', label: 'Risk assessment', icon: 'alert-triangle', group: 'Prepare', state: 'warning', required: true, note: 'No risks yet. Add the risks of this flight and how you reduce them.' },
@@ -885,6 +1044,16 @@
     function flightPlanForm() {
         return {
             method: 'one',
+            step: 0,
+            steps: ['Quickscan', 'Crew & equipment', 'Risk assessment', 'ERP', 'Checklists'],
+            risks: [
+                { name: 'R1 Distraction of traffic', mitigation: 'cordon off the take-off area', suggested: true, on: true },
+                { name: 'R2 Collision with building or vehicle', mitigation: 'keep 10 m distance', suggested: true, on: true },
+                { name: 'R3 Aircraft collision', mitigation: 'observer watches the sky', suggested: false, on: false },
+                { name: 'R6 Collision or injury person', mitigation: 'no flights over people', suggested: true, on: false },
+                { name: 'R7 Electrocution hazard', mitigation: 'stay clear of power lines', suggested: false, on: false },
+                { name: 'R10 Loss of GNSS', mitigation: 'ATTI mode training', suggested: false, on: false },
+            ],
             moreCrew: false,
             extras: false,
             errors: [],
@@ -892,7 +1061,7 @@
                 pre: ['Pre-Flight Mavic 3 Enterprise', 'Pre-Flight Matrice 4 Series', 'Preflight M300RTK', 'Functional Check Flight'],
                 post: ['Post-Flight Mavic 3 Enterprise', 'Post-Flight Matrice 4 Series', 'Postflight M300RTK', 'Basic maintenance'],
             },
-            form: { name: '', start: '', end: '', type: 'VLOS', customer: '', address: '', height: 80, drone: '', pilot: '', checklists: [] },
+            form: { erp: 'DroneDeck default', name: '', start: '', end: '', type: 'VLOS', customer: '', address: '', height: 80, drone: '', pilot: '', checklists: [] },
 
             suggestEnd() {
                 if (! this.form.start) return;
