@@ -59,10 +59,10 @@
         </a>
 
         <div class="ms-auto flex items-center gap-1.5 lg:gap-2">
-            <button type="button" class="rounded-full bg-white-light/40 p-2 hover:bg-white-light/90 hover:text-primary"><i class="ti ti-sun shrink-0 text-xl leading-none"></i></button>
+            <button type="button" class="grid size-9 place-items-center rounded-full bg-white-light/40 hover:bg-white-light/90 hover:text-primary"><i class="ti ti-sun shrink-0 text-xl leading-none"></i></button>
 
             <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-                <button type="button" class="block rounded-full bg-white-light/40 p-2 hover:bg-white-light/90" @click="open = ! open">
+                <button type="button" class="grid size-9 place-items-center rounded-full bg-white-light/40 hover:bg-white-light/90" @click="open = ! open">
                     <span class="grid h-5 w-5 place-items-center rounded-full bg-[#21468b] text-[9px] font-bold text-white">EN</span>
                 </button>
                 <ul x-show="open" x-cloak x-transition class="dropdown grid w-[280px] grid-cols-2 gap-y-2 px-2">
@@ -72,11 +72,11 @@
                 </ul>
             </div>
 
-            <button type="button" class="relative rounded-full bg-white-light/40 p-2 hover:bg-white-light/90 hover:text-primary">
+            <button type="button" class="relative grid size-9 place-items-center rounded-full bg-white-light/40 hover:bg-white-light/90 hover:text-primary">
                 <i class="ti ti-checklist shrink-0 text-xl leading-none"></i>
                 <span class="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">3</span>
             </button>
-            <button type="button" class="relative rounded-full bg-white-light/40 p-2 hover:bg-white-light/90 hover:text-primary">
+            <button type="button" class="relative grid size-9 place-items-center rounded-full bg-white-light/40 hover:bg-white-light/90 hover:text-primary">
                 <i class="ti ti-bell shrink-0 text-xl leading-none"></i>
                 <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-success"></span>
             </button>
